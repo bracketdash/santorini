@@ -156,6 +156,72 @@ function hintText(minnie, state, player, { over, aiTurn, placing }) {
   return `Best move, looking ${depth === 1 ? "1 move" : `${depth} moves`} ahead: ${what}.`;
 }
 
+/* ---------- showing a move happen ---------- */
+
+/** How many times normal speed to play: the switch in the header (speed.js, shared by all the apps). */
+const rate = () => window.AnimationSpeed?.rate() ?? 1;
+const isCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+let played = null; // the move just tapped in, for animate()
+let seen = null;   // the last step drawn, so only a new move is animated
+let moving = [];   // the animations running now
+
+function run(el, frames, options) {
+  const a = el.animate(frames, { fill: "backwards", ...options });
+  a.playbackRate = rate();
+  moving.push(a);
+  return a;
+}
+
+/** Stop what's playing: the board is up to date already, so it's just drawn as it is. */
+function stopMoving() {
+  moving.forEach((a) => a.cancel());
+  moving = [];
+}
+
+const STEP = 380;
+
+/** Slide a worker from one square to the next, a little bigger on the way if it's climbing or dropping down. */
+function step(state, from, to) {
+  const x = cells[from].offsetLeft - cells[to].offsetLeft, y = cells[from].offsetTop - cells[to].offsetTop;
+  const lift = state.h[from] === state.h[to] ? 1 : 1.25;
+  run(cells[to].children[1], [
+    { transform: `translate(${x}px, ${y}px)`, zIndex: 3 },
+    { transform: `translate(${x / 2}px, ${y / 2}px) scale(${lift})`, zIndex: 3 },
+    { transform: "none", zIndex: 3 },
+  ], { duration: STEP, easing: "ease-in-out" });
+}
+
+/**
+ * Show the last move happening: the worker steps, then the new level goes on. The board underneath is
+ * already up to date. Only for a new move, not for Undo, editing or a reload.
+ */
+function animate(minnie) {
+  const { history } = minnie;
+  const now = history[history.length - 1], before = history[history.length - 2];
+  if (now === seen) return; // only a setting changed
+  const isNew = !!before && before === seen, mine = played;
+  seen = now;
+  played = null;
+  stopMoving();
+  if (!isNew || isCalm()) return;
+  const move = mine ? mine.move : S.lastMove(history);
+  if (!move) return; // the board was edited, or the turn handed over
+  const LAND = 260;
+  if (move.place !== undefined) {
+    run(cells[move.place].children[1], [{ transform: "scale(1.7)", opacity: 0 }, { transform: "none" }], { duration: LAND, easing: "ease-in" });
+    minnie.minMoveTime = (LAND + 300) / rate();
+    return;
+  }
+  const wait = mine && mine.stepped ? 0 : STEP + 80; // your own step was shown when you tapped it
+  if (wait) step(before.state, move.from, move.to);
+  if (move.build >= 0) {
+    const [tower, , level] = cells[move.build].children, height = +now.state.h[move.build];
+    run(tower.children[height - 1], [{ transform: "scale(1.6)", opacity: 0 }, { transform: "none" }], { delay: wait, duration: LAND, easing: "ease-in" });
+    run(level, [{ opacity: 0 }, { opacity: 0 }], { duration: wait + LAND - 1 }); // the number is the new one, so it waits for the level
+  }
+  minnie.minMoveTime = (wait + LAND + 300) / rate(); // MinnieMax's next move waits for this one to play out
+}
+
 /* ---------- thinking ---------- */
 
 function think(minnie) {
@@ -176,6 +242,7 @@ function play(minnie, move) {
   const { state, player } = current(minnie);
   if (!S.isLegal(state, player, move)) return false;
   const next = S.getNextState(state, player, move);
+  played = { move, stepped: stepped >= 0 && stepped === move.to }; // is the worker there already?
   minnie.pushState(next.state, next.player); // onChange thinks about the new board
   return true;
 }
@@ -189,6 +256,7 @@ function tap(minnie, i) {
   if (stepped >= 0) {
     if (i !== stepped) return play(minnie, { from: picked, to: stepped, build: i });
     stepped = -1; // think again about where to go
+    stopMoving();
     return render(minnie);
   }
   if (picked >= 0 && i !== picked) {
@@ -196,7 +264,10 @@ function tap(minnie, i) {
     if (there.length && there[0].build < 0) return play(minnie, there[0]);
     if (there.length) {
       stepped = i;
-      return render(minnie);
+      render(minnie);
+      stopMoving();
+      if (!isCalm()) step(state, picked, i);
+      return;
     }
   }
   picked = picked !== i && moves.some((m) => m.from === i) ? i : -1;
@@ -258,7 +329,10 @@ new MinnieMax({
   isGameOver: ({ state }) => S.isOver(state),
   getStateKey: ({ state, player }) => S.keyOf(state, player),
   isValidState: ({ state }) => S.isValid(state),
-  onChange: ({ minnie }) => think(minnie),
+  onChange: ({ minnie }) => {
+    think(minnie);
+    animate(minnie);
+  },
   onReady: ({ minnie }) => {
     boardEl.addEventListener("click", (e) => {
       const sq = e.target.closest(".square");
@@ -272,6 +346,7 @@ new MinnieMax({
     });
     undoEl.addEventListener("click", () => minnie.undo());
     turnEl.addEventListener("click", () => switchTurn(minnie));
+    editEl.addEventListener("click", stopMoving);
     editEl.addEventListener("click", () => (minnie.editing ? stopEditing(minnie) : startEditing(minnie)));
     window.SantoriniApp = {
       minnie, play, tap,

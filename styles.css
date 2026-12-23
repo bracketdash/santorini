@@ -14,6 +14,7 @@
   display: grid;
   gap: 1px;
   grid-template-columns: repeat(5, var(--sq));
+  isolation: isolate;
   margin: 8px auto 0;
   overflow: hidden;
   touch-action: manipulation;
@@ -197,4 +198,9 @@
   .turn-line > button {
     display: none;
   }
+}
+
+/* On a phone the best move can take three lines to say. Room for them all, so the page doesn't jump each turn. */
+@media (max-width: 480px) {
+  #hint { min-height: 3lh; }
 }
