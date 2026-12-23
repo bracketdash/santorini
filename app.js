@@ -322,6 +322,7 @@ buildBoard();
 new MinnieMax({
   el: document.querySelector(".minniemax"),
   localStorageKey: STORAGE_KEY,
+  forceHighlight: "This helper is for finding good moves. It isn't a replacement for Santorini, so the best move always shows. To play without it, get the real game.",
   initialState: S.initialState(),
   getMoves: ({ state, player }) => S.getMoves(state, player),
   getNextState: ({ state, player, move }) => S.getNextState(state, player, move),
