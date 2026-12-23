@@ -1,0 +1,178 @@
+/* Santorini Helper: only what's particular to this app.
+   The frame, controls, pieces and the turn line come from Playset (playset.css). */
+
+/* ---------- board ---------- */
+
+.board {
+  --sq: 62px;
+  --mat: var(--ps-wood);
+  --stone: #f4f1ea;
+  --stone-edge: #8d8778;
+  background: var(--ps-wood-edge);
+  border-radius: var(--ps-radius);
+  box-shadow: 0 0 0 4px var(--ps-surface-3);
+  display: grid;
+  gap: 1px;
+  grid-template-columns: repeat(5, var(--sq));
+  margin: 8px auto 0;
+  overflow: hidden;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  width: fit-content;
+}
+
+.square {
+  --ps-ring-gap: var(--stone);
+  align-items: center;
+  background: var(--mat);
+  display: flex;
+  height: var(--sq);
+  justify-content: center;
+  position: relative;
+  transition: background-color var(--ps-ease);
+  width: var(--sq);
+}
+
+.square[data-h="0"] { --ps-ring-gap: var(--mat); }
+
+/* A tower seen from above: each level is a smaller block on the one below. */
+.tower i {
+  background: var(--stone);
+  border: 1px solid var(--stone-edge);
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  display: none;
+  inset: 3px;
+  position: absolute;
+}
+
+.tower .l2 { inset: 8px; }
+.tower .l3 { inset: 13px; }
+
+.square:not([data-h="0"]) .l1,
+.square[data-h="2"] .l2,
+.square[data-h="3"] .l2,
+.square[data-h="4"] .l2,
+.square[data-h="3"] .l3,
+.square[data-h="4"] .l3,
+.square[data-h="4"] .cap { display: block; }
+
+/* Dark, so it can't be taken for a blue worker. */
+.tower .cap {
+  background: radial-gradient(circle at 35% 30%, #6f7f8f, #2c3945 70%);
+  border-color: #1f2932;
+  border-radius: 50%;
+  inset: 15px;
+}
+
+.square > .ps-dot {
+  --ps-dot-size: 30px;
+  position: relative;
+}
+
+.square > .ps-dot.none { display: none; }
+
+/* The level, in the corner so a worker doesn't cover it. */
+.level {
+  color: #3f3b31;
+  font-size: 11px;
+  font-weight: 700;
+  left: 7px;
+  line-height: 1;
+  position: absolute;
+  top: 6px;
+}
+
+.square[data-h="2"] .level { left: 12px; top: 11px; }
+.square[data-h="3"] .level { left: 17px; top: 16px; }
+
+/* On a taller tower the number would sit under the worker, so it goes back to the corner. */
+.square:has(> .ps-dot:not(.none)) .level:not(:empty) {
+  background: var(--stone);
+  border-radius: 4px;
+  left: 4px;
+  padding: 2px 3px;
+  top: 4px;
+}
+
+.square.is-picked { background: color-mix(in srgb, var(--ps-accent) 55%, var(--mat)); }
+
+.square.target::after {
+  background: var(--ps-piece-dark);
+  border: 2px solid var(--stone);
+  border-radius: 50%;
+  content: "";
+  height: 16px;
+  position: absolute;
+  width: 16px;
+}
+
+/* Where to build: a block with a plus on it. */
+.square.to-build::after {
+  align-items: center;
+  border-radius: 5px;
+  color: #fff;
+  content: "+";
+  display: flex;
+  font-size: 18px;
+  font-weight: 700;
+  height: 22px;
+  justify-content: center;
+  line-height: 1;
+  width: 22px;
+}
+
+.square.best-build::before {
+  border: 3px dashed #1f2932;
+  border-radius: 6px;
+  content: "";
+  inset: 2px;
+  position: absolute;
+  z-index: 1;
+}
+
+.board:not(.over) .square:not(:disabled):hover { background: color-mix(in srgb, var(--ps-accent) 25%, var(--mat)); }
+
+.square:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.square:focus-visible {
+  outline: 3px solid var(--ps-accent);
+  outline-offset: -3px;
+}
+
+.board.editing {
+  outline: 2px dashed var(--ps-accent);
+  outline-offset: 5px;
+}
+
+/* ---------- the rest ---------- */
+
+.brushes {
+  display: flex;
+  margin: 0 auto var(--ps-space-4);
+  max-width: 322px;
+}
+
+.brushes[hidden] { display: none; }
+
+.hint {
+  margin: var(--ps-space-4) 6px 0;
+  min-height: 2.8em;
+  text-align: center;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ps-space-2);
+  justify-content: center;
+  margin-top: var(--ps-space-4);
+}
+
+@media (min-width: 960px) {
+  .ps-pane > .tools { margin-top: 0; }
+}

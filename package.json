@@ -1,0 +1,12 @@
+{
+  "name": "santorini",
+  "private": true,
+  "description": "Play Santorini, or set up a game in progress, and see the best move and build: MinnieMax looks ahead to find it, or plays either side.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "playset": "^1.1.2",
+    "minnie-max": "^7.0.1"
+  }
+}

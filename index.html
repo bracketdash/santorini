@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Santorini Helper</title>
+    <meta name="description" content="Play Santorini, or set up a game in progress, and see the best move and build: MinnieMax looks ahead to find it, or plays either side." />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/playset@1/playset.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <script>try { document.documentElement.dataset.psTheme = localStorage.getItem("ps-theme") || "auto"; } catch (e) { document.documentElement.dataset.psTheme = "auto"; }</script>
+    <meta name="theme-color" content="#28343f" />
+  </head>
+  <body>
+    <main class="ps-app">
+      <header class="ps-header">
+        <h1>Santorini Helper</h1>
+        <div class="ps-header__tools">
+          <ps-help>
+            <h2>How to play Santorini</h2>
+            <p>Santorini is a short game of climbing and building for two players. You each have two workers, and you're racing to get one of them to the top of a tower.</p>
+            <h3>Starting</h3>
+            <p>The board is 5 by 5, and empty. The first player puts both of their workers on any two squares, then the second player does the same.</p>
+            <h3>How a turn works</h3>
+            <ol>
+              <li><b>Move</b> one of your workers to a square next to it, corners included. It can go up one level at most, or down any number. It can't go onto a dome or another worker.</li>
+              <li><b>Build</b> with that same worker, on a square next to where it now is. Add one level, or a dome on top of a tower of three. You can't build under a worker.</li>
+            </ol>
+            <h3>Winning</h3>
+            <p>Step up onto the third level and you win at once. You also win if the other player can't move on their turn.</p>
+            <h3>Tips</h3>
+            <ul>
+              <li>A worker on level 2 beside a level 3 is about to win. Put a dome on that tower, or stand on it.</li>
+              <li>Make two threats at once. The other player can only stop one of them each turn.</li>
+              <li>Stay near the middle, and climb early. A worker left on the ground can be shut out.</li>
+            </ul>
+            <p>This is the basic game, without the god powers.</p>
+          </ps-help>
+          <ps-theme-toggle></ps-theme-toggle>
+        </div>
+      </header>
+      <div class="ps-container ps-panes">
+        <div class="ps-pane">
+          <p class="ps-turn" id="status" aria-live="polite"></p>
+          <div class="ps-segmented brushes" id="brushes" role="group" aria-label="What a tap changes" hidden>
+            <button type="button" data-brush="h">Towers</button>
+            <button type="button" data-brush="b">Blue workers</button>
+            <button type="button" data-brush="r">Red workers</button>
+          </div>
+          <div class="board" id="board" role="group" aria-label="Board"></div>
+          <p class="hint ps-hint" id="hint"></p>
+        </div>
+        <div class="ps-pane ps-pane--middle">
+          <div class="tools">
+            <button type="button" id="switch-turn"></button>
+            <button type="button" id="edit">Edit board</button>
+          </div>
+          <div class="minniemax"></div>
+        </div>
+      </div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/playset@1/playset.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/playset@1/plugins/utils/playset-utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/minnie-max@7/minnie-max.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/minnie-max@7/minnie-max-controls.js"></script>
+    <script src="santorini.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
