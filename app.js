@@ -6,6 +6,7 @@ const LEVEL_NAME = ["ground", "level 1", "level 2", "level 3", "dome"];
 const boardEl = document.getElementById("board");
 const statusEl = document.getElementById("status");
 const hintEl = document.getElementById("hint");
+const undoEl = document.getElementById("undo");
 const turnEl = document.getElementById("switch-turn");
 const editEl = document.getElementById("edit");
 const brushesEl = document.getElementById("brushes");
@@ -68,6 +69,9 @@ function render(minnie) {
     : stepped >= 0 ? moves.filter((m) => m.from === picked && m.to === stepped).map((m) => m.build)
     : picked >= 0 ? moves.filter((m) => m.from === picked).map((m) => m.to) : []);
 
+  // The last move, until the next one is being picked.
+  const last = (!minnie.editing && picked < 0 && S.lastMove(minnie.history)) || {};
+
   cells.forEach((el, i) => {
     const height = +state.h[i], who = S.workerAt(workers, i);
     const ghost = !who && best && (i === best.to || i === best.place);
@@ -79,6 +83,7 @@ function render(minnie) {
     el.classList.toggle("target", targets.has(i) && !placing);
     el.classList.toggle("to-build", stepped >= 0 && targets.has(i));
     el.classList.toggle("best-build", buildHere);
+    el.classList.toggle("last", [last.place, last.from, last.to, last.build].includes(i));
     const tappable = !!minnie.editing || targets.has(i) || movable.has(i) || i === stepped;
     el.disabled = !tappable;
     el.tabIndex = tappable ? 0 : -1;
@@ -93,6 +98,10 @@ function render(minnie) {
       if (i === best.to) label += ", best move: to here";
       if (buildHere) label += ", best move: then build here";
     }
+    if (i === last.place) label += ", placed last";
+    if (i === last.from) label += ", last move: from here";
+    if (i === last.to) label += ", last move: to here";
+    if (i === last.build) label += ", last move: built here";
     el.setAttribute("aria-label", label);
   });
 
@@ -106,6 +115,7 @@ function render(minnie) {
   else statusEl.innerHTML = `<span class="ps-dot ${COLOR_CLASS[s]}"></span>${S.NAMES[s]} to ${placing ? "place a worker" : stepped >= 0 ? "build" : "move"}`;
 
   hintEl.textContent = hintText(minnie, state, player, { over, aiTurn, placing });
+  undoEl.disabled = !minnie.canUndo();
   turnEl.textContent = `${S.NAMES[S.symbolOf(S.other(player))]}'s turn instead`;
   // The workers go down in a set order. A side that's stuck might not have been the one to move.
   turnEl.disabled = aiTurn || placing || (over && state.why === "up");
@@ -260,6 +270,7 @@ new MinnieMax({
       brush = b.dataset.brush;
       render(minnie);
     });
+    undoEl.addEventListener("click", () => minnie.undo());
     turnEl.addEventListener("click", () => switchTurn(minnie));
     editEl.addEventListener("click", () => (minnie.editing ? stopEditing(minnie) : startEditing(minnie)));
     window.SantoriniApp = {

@@ -157,9 +157,22 @@
 
   const keyOf = (state, player) => state.h + state.p.join() + player;
 
+  /**
+   * The move that led to the last step of a game, to mark it on the board. null when there isn't one
+   * to show: a new game, or a board that was edited.
+   */
+  function lastMove(history) {
+    const [before, now] = history.length > 1 ? history.slice(-2) : [];
+    if (!before) return null;
+    return getMoves(before.state, before.player).find((m) => {
+      const { state } = getNextState(before.state, before.player, m);
+      return state.h === now.state.h && state.p.join() === now.state.p.join();
+    }) || null;
+  }
+
   const api = {
     SIDE, SIZE, TOP, DOME, WIN, NAMES, START, AROUND, symbolOf, other, enemy, isOver, isPlacing, workersOf, workerAt, tidy, initialState,
-    canStep, canMove, movesFor, getMoves, isLegal, raise, getNextState, stateFor, isBoard, isValid, promise, getStateScore, outcome, keyOf,
+    canStep, canMove, movesFor, getMoves, isLegal, raise, getNextState, stateFor, isBoard, isValid, promise, getStateScore, outcome, keyOf, lastMove,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.Santorini = api;
