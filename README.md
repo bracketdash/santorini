@@ -1,4 +1,4 @@
-# Santorini Helper
+# Santorini Trainer
 
 1. Go here: https://bracketdash.github.io/santorini/
 2. Play the game as normal. Blue goes first: tap two squares to place Blue's workers, then two for Red's. After that, tap a worker, then where to move it, then where to build. Tap the worker again to take its step back before you build. The worker steps, then the new level goes on. The last move is marked in yellow: where the worker was, where it went and where it built. The arrow at the top right switches between normal and fast animations. (If your device is set to reduce motion, the board just changes.)
