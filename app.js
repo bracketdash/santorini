@@ -13,6 +13,7 @@ const brushesEl = document.getElementById("brushes");
 
 let brush = "h";     // what a tap changes while the board is being edited: "h" for the towers, "b" or "r" for workers
 let lastPut = -1;    // the worker put down last while editing
+let tools = null;    // the buttons beside the board
 let scores = null;   // every move with its score, best first, for the position shown
 let picked = -1;     // the square of the worker being moved
 let stepped = -1;    // where it's going, while the square to build on is being picked
@@ -28,10 +29,10 @@ const current = (minnie) => {
 /** What the board shows: the game, or the board being edited. */
 const shown = (minnie) => (minnie.editing ? { state: { h: minnie.editing.state.h, p: minnie.editing.state.p, w: "", why: "" }, player: minnie.editing.player } : current(minnie));
 
-/** Can the edited board be kept? One that's just as it was always can. */
-function canKeep(minnie) {
+/** The workers go down in a set order. A side that's stuck might not have been the one to move. */
+function canTurn(minnie) {
   const { state } = current(minnie);
-  return S.isBoard(minnie.editing.state.h, minnie.editing.state.p) || (minnie.editing.state.h === state.h && minnie.editing.state.p.join() === state.p.join());
+  return !!minnie.editing || !(S.isPlacing(state) && !S.isOver(state)) && state.why !== "up";
 }
 
 /* ---------- the keyboard ---------- */
@@ -115,13 +116,7 @@ function render(minnie) {
   else statusEl.innerHTML = `<span class="ps-dot ${COLOR_CLASS[s]}"></span>${S.NAMES[s]} to ${placing ? "place a worker" : stepped >= 0 ? "build" : "move"}`;
 
   hintEl.textContent = hintText(minnie, state, player, { over, aiTurn, placing });
-  undoEl.disabled = !minnie.canUndo();
-  turnEl.textContent = `${S.NAMES[S.symbolOf(S.other(player))]}'s turn instead`;
-  // The workers go down in a set order. A side that's stuck might not have been the one to move.
-  turnEl.disabled = aiTurn || placing || (over && state.why === "up");
-  editEl.textContent = minnie.editing ? "Done" : "Edit board";
-  editEl.disabled = minnie.editing ? !canKeep(minnie) : aiTurn;
-  editEl.classList.toggle("ps-btn--primary", !!minnie.editing);
+  tools?.show();
   keys.keep();
 }
 
@@ -129,7 +124,7 @@ function hintText(minnie, state, player, { over, aiTurn, placing }) {
   const me = S.NAMES[S.symbolOf(player)], them = S.NAMES[S.symbolOf(S.other(player))];
   if (minnie.editing) {
     if (minnie.editing.state.p.includes(-1)) return "Each side needs two workers. Pick a color above, then tap where its workers are.";
-    if (!canKeep(minnie)) return "A worker can't be on level 3 or a dome, as the game would be over.";
+    if (minnie.isEdited && !S.isBoard(state.h, state.p)) return "A worker can't be on level 3 or a dome, as the game would be over.";
     return brush === "h" ? "Tap a square to build it up a level: 1, 2, 3, dome, then back to the ground. Tap Done when it all matches yours."
       : "Tap a square to put a worker there, or tap a worker to take it off. Tap Done when it all matches yours.";
   }
@@ -158,25 +153,10 @@ function hintText(minnie, state, player, { over, aiTurn, placing }) {
 
 /* ---------- showing a move happen ---------- */
 
-/** How many times normal speed to play: the switch in the header (speed.js, shared by all the apps). */
-const rate = () => window.AnimationSpeed?.rate() ?? 1;
-const isCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 let played = null; // the move just tapped in, for animate()
-let seen = null;   // the last step drawn, so only a new move is animated
-let moving = [];   // the animations running now
+// The board is up to date before anything moves, so motion.stop() just leaves it as it is.
+const motion = Playset.motion();
 
-function run(el, frames, options) {
-  const a = el.animate(frames, { fill: "backwards", ...options });
-  a.playbackRate = rate();
-  moving.push(a);
-  return a;
-}
-
-/** Stop what's playing: the board is up to date already, so it's just drawn as it is. */
-function stopMoving() {
-  moving.forEach((a) => a.cancel());
-  moving = [];
-}
 
 const STEP = 380;
 
@@ -184,7 +164,7 @@ const STEP = 380;
 function step(state, from, to) {
   const x = cells[from].offsetLeft - cells[to].offsetLeft, y = cells[from].offsetTop - cells[to].offsetTop;
   const lift = state.h[from] === state.h[to] ? 1 : 1.25;
-  run(cells[to].children[1], [
+  motion.run(cells[to].children[1], [
     { transform: `translate(${x}px, ${y}px)`, zIndex: 3 },
     { transform: `translate(${x / 2}px, ${y / 2}px) scale(${lift})`, zIndex: 3 },
     { transform: "none", zIndex: 3 },
@@ -195,41 +175,36 @@ function step(state, from, to) {
  * Show the last move happening: the worker steps, then the new level goes on. The board underneath is
  * already up to date. Only for a new move, not for Undo, editing or a reload.
  */
-function animate(minnie) {
-  const { history } = minnie;
-  const now = history[history.length - 1], before = history[history.length - 2];
-  if (now === seen) return; // only a setting changed
-  const isNew = !!before && before === seen, mine = played;
-  seen = now;
+function animate(minnie, { stepped, before }) {
+  if (!stepped) return; // only a setting changed
+  const mine = played;
   played = null;
-  stopMoving();
-  if (!isNew || isCalm()) return;
+  motion.stop();
+  if (!before || Playset.calm()) return;
+  const { history } = minnie, now = minnie.getState();
   const move = mine ? mine.move : S.lastMove(history);
   if (!move) return; // the board was edited, or the turn handed over
   const LAND = 260;
   if (move.place !== undefined) {
-    run(cells[move.place].children[1], [{ transform: "scale(1.7)", opacity: 0 }, { transform: "none" }], { duration: LAND, easing: "ease-in" });
-    minnie.minMoveTime = (LAND + 300) / rate();
+    motion.run(cells[move.place].children[1], [{ transform: "scale(1.7)", opacity: 0 }, { transform: "none" }], { duration: LAND, easing: "ease-in" });
+    minnie.minMoveTime = (LAND + 300) / Playset.speed.rate();
     return;
   }
   const wait = mine && mine.stepped ? 0 : STEP + 80; // your own step was shown when you tapped it
   if (wait) step(before.state, move.from, move.to);
   if (move.build >= 0) {
     const [tower, , level] = cells[move.build].children, height = +now.state.h[move.build];
-    run(tower.children[height - 1], [{ transform: "scale(1.6)", opacity: 0 }, { transform: "none" }], { delay: wait, duration: LAND, easing: "ease-in" });
-    run(level, [{ opacity: 0 }, { opacity: 0 }], { duration: wait + LAND - 1 }); // the number is the new one, so it waits for the level
+    motion.run(tower.children[height - 1], [{ transform: "scale(1.6)", opacity: 0 }, { transform: "none" }], { delay: wait, duration: LAND, easing: "ease-in" });
+    motion.run(level, [{ opacity: 0 }, { opacity: 0 }], { duration: wait + LAND - 1 }); // the number is the new one, so it waits for the level
   }
-  minnie.minMoveTime = (wait + LAND + 300) / rate(); // MinnieMax's next move waits for this one to play out
+  minnie.minMoveTime = (wait + LAND + 300) / Playset.speed.rate(); // MinnieMax's next move waits for this one to play out
 }
 
 /* ---------- thinking ---------- */
 
 function think(minnie) {
-  scores = null;
   picked = stepped = -1;
-  render(minnie);
-  minnie.getSuggestions().then((moves) => {
-    if (!moves) return; // nothing to show, or the board has changed since
+  minnie.suggest((moves) => { // at once with none, then again with some to show
     scores = moves;
     render(minnie);
   });
@@ -256,7 +231,7 @@ function tap(minnie, i) {
   if (stepped >= 0) {
     if (i !== stepped) return play(minnie, { from: picked, to: stepped, build: i });
     stepped = -1; // think again about where to go
-    stopMoving();
+    motion.stop();
     return render(minnie);
   }
   if (picked >= 0 && i !== picked) {
@@ -265,8 +240,8 @@ function tap(minnie, i) {
     if (there.length) {
       stepped = i;
       render(minnie);
-      stopMoving();
-      if (!isCalm()) step(state, picked, i);
+      motion.stop();
+      if (!Playset.calm()) step(state, picked, i);
       return;
     }
   }
@@ -308,7 +283,6 @@ function startEditing(minnie) {
 
 /** Keep the edited board as a new step, so Undo brings back the old one. */
 function stopEditing(minnie) {
-  if (!canKeep(minnie)) return;
   const { state } = current(minnie);
   const { h } = minnie.editing.state, p = S.tidy(minnie.editing.state.p);
   minnie.editing.state.p = p;
@@ -330,9 +304,9 @@ new MinnieMax({
   isGameOver: ({ state }) => S.isOver(state),
   getStateKey: ({ state, player }) => S.keyOf(state, player),
   isValidState: ({ state }) => S.isValid(state),
-  onChange: ({ minnie }) => {
+  onChange: ({ minnie, ...change }) => {
     think(minnie);
-    animate(minnie);
+    animate(minnie, change);
   },
   onReady: ({ minnie }) => {
     boardEl.addEventListener("click", (e) => {
@@ -345,10 +319,16 @@ new MinnieMax({
       brush = b.dataset.brush;
       render(minnie);
     });
-    undoEl.addEventListener("click", () => minnie.undo());
-    turnEl.addEventListener("click", () => switchTurn(minnie));
-    editEl.addEventListener("click", stopMoving);
-    editEl.addEventListener("click", () => (minnie.editing ? stopEditing(minnie) : startEditing(minnie)));
+    editEl.addEventListener("click", motion.stop);
+    tools = MinnieMax.bindTools(minnie, {
+      undo: undoEl, turn: turnEl, edit: editEl,
+      turnText: (player) => `${S.NAMES[S.symbolOf(player)]}'s turn instead`,
+      canTurn: () => canTurn(minnie),
+      canFinish: () => S.isBoard(minnie.editing.state.h, minnie.editing.state.p),
+      onTurn: () => switchTurn(minnie),
+      onEdit: () => startEditing(minnie),
+      onDone: () => stopEditing(minnie),
+    });
     window.SantoriniApp = {
       minnie, play, tap,
       get scores() { return scores; },
