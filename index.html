@@ -8,7 +8,7 @@
     <link rel="icon" href="https://bracketdash.github.io/hatchlings/images/egg.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/playset@^1.3/playset.css" />
     <link rel="stylesheet" href="https://bracketdash.github.io/hatchlings/plugs.css" />
-    <link rel="stylesheet" href="styles.css?v=b9f398c5" />
+    <link rel="stylesheet" href="styles.css?v=fb36a8cf" />
     <script>try { document.documentElement.dataset.psTheme = localStorage.getItem("ps-theme") || "auto"; } catch (e) { document.documentElement.dataset.psTheme = "auto"; }</script>
     <meta name="theme-color" content="#28343f" />
   </head>
@@ -49,15 +49,15 @@
             <p class="ps-turn" id="status" aria-live="polite"></p>
             <button type="button" class="ps-btn--icon" id="undo" aria-label="Undo move" title="Undo move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4" /><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3" /></svg></button>
           </div>
+          <div class="board" id="board" role="group" aria-label="Board"></div>
           <div class="ps-segmented brushes" id="brushes" role="group" aria-label="What a tap changes" hidden>
             <button type="button" data-brush="h">Towers</button>
             <button type="button" data-brush="b">Blue workers</button>
             <button type="button" data-brush="r">Red workers</button>
           </div>
-          <div class="board" id="board" role="group" aria-label="Board"></div>
           <p class="ps-hint ps-hint--board" id="hint"></p>
         </div>
-        <div class="ps-pane ps-pane--middle">
+        <div class="ps-pane">
           <div class="ps-row">
             <button type="button" id="switch-turn"></button>
             <button type="button" id="edit">Edit board</button>

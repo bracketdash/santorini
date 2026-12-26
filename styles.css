@@ -152,9 +152,10 @@
 
 /* ---------- the rest ---------- */
 
+/* Under the board, so the board stays where it is. */
 .brushes {
   display: flex;
-  margin: 0 auto var(--ps-space-4);
+  margin: var(--ps-space-4) auto 0;
   max-width: 322px;
 }
 
